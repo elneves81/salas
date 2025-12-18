@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Novo Agendamento - Sistema de Agendamento{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="card-header" style="background: transparent; border: none; padding: 0; margin-bottom: 2rem;">
+        <h1 style="font-size: 2.5rem; color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
+            <i class="fas fa-calendar-plus"></i> Novo Agendamento
+        </h1>
+        <p style="color: rgba(255,255,255,0.9); font-size: 1.1rem;">
+            Preencha os dados para reservar uma sala
+        </p>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('criar_agendamento') }}" data-validate>
+                <div class="form-group">
+                    <label for="sala_id" class="form-label">
+                        <i class="fas fa-door-open"></i> Sala *
+                    </label>
+                    <select id="sala_id" name="sala_id" class="form-control" required>
+                        <option value="">Selecione uma sala</option>
+                        {% for sala in salas %}
+                        <option value="{{ sala.id }}" {% if request.args.get('sala') == sala.id|string %}selected{% endif %}>
+                            {{ sala.nome }} - {{ sala.localizacao }} ({{ sala.capacidade }} pessoas)
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="titulo" class="form-label">
+                        <i class="fas fa-heading"></i> Título da Reunião *
+                    </label>
+                    <input 
+                        type="text" 
+                        id="titulo" 
+                        name="titulo" 
+                        class="form-control" 
+                        placeholder="Ex: Reunião de Planejamento"
+                        required
+                        minlength="5"
+                    >
+                    <small style="color: var(--text-secondary);">Mínimo 5 caracteres (validado por Lua)</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="descricao" class="form-label">
+                        <i class="fas fa-align-left"></i> Descrição
+                    </label>
+                    <textarea 
+                        id="descricao" 
+                        name="descricao" 
+                        class="form-control" 
+                        rows="4"
+                        placeholder="Descreva o objetivo da reunião, participantes, etc."
+                    ></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="data" class="form-label">
+                        <i class="fas fa-calendar"></i> Data *
+                    </label>
+                    <input 
+                        type="date" 
+                        id="data" 
+                        name="data" 
+                        class="form-control" 
+                        required
+                    >
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="hora_inicio" class="form-label">
+                            <i class="fas fa-clock"></i> Hora de Início *
+                        </label>
+                        <input 
+                            type="time" 
+                            id="hora_inicio" 
+                            name="hora_inicio" 
+                            class="form-control" 
+                            required
+                            min="08:00"
+                            max="20:00"
+                        >
+                        <small style="color: var(--text-secondary);">Horário: 8h às 20h</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="hora_fim" class="form-label">
+                            <i class="fas fa-clock"></i> Hora de Término *
+                        </label>
+                        <input 
+                            type="time" 
+                            id="hora_fim" 
+                            name="hora_fim" 
+                            class="form-control" 
+                            required
+                            min="08:00"
+                            max="20:00"
+                        >
+                        <small style="color: var(--text-secondary);">Duração mínima: 30 min</small>
+                    </div>
+                </div>
+                
+                <!-- Status de Disponibilidade -->
+                <div id="disponibilidade-status" style="margin: 1rem 0; padding: 1rem; background: var(--light-bg); border-radius: 8px; text-align: center;">
+                    <i class="fas fa-info-circle"></i> Preencha todos os campos para verificar disponibilidade
+                </div>
+                
+                <!-- Informações sobre Validação Lua -->
+                <div class="alert alert-info">
+                    <i class="fas fa-code"></i>
+                    <strong>Validação Lua Ativa:</strong> Este agendamento será validado por scripts Lua customizados que verificam:
+                    <ul style="margin: 0.5rem 0 0 1.5rem;">
+                        <li>Horário comercial (8h-20h)</li>
+                        <li>Duração mínima (30 minutos) e máxima (8 horas)</li>
+                        <li>Título com no mínimo 5 caracteres</li>
+                        <li>Disponibilidade da sala</li>
+                    </ul>
+                </div>
+                
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">
+                        <i class="fas fa-check"></i> Confirmar Agendamento
+                    </button>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline" style="flex: 1;">
+                        <i class="fas fa-times"></i> Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Dicas -->
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-lightbulb"></i> Dicas para um Bom Agendamento
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                <div style="padding: 1rem; background: var(--light-bg); border-radius: 8px;">
+                    <i class="fas fa-users" style="color: var(--primary-color); font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                    <h4>Capacidade</h4>
+                    <p style="color: var(--text-secondary); margin: 0;">Escolha uma sala adequada ao número de participantes</p>
+                </div>
+                
+                <div style="padding: 1rem; background: var(--light-bg); border-radius: 8px;">
+                    <i class="fas fa-clock" style="color: var(--secondary-color); font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                    <h4>Pontualidade</h4>
+                    <p style="color: var(--text-secondary); margin: 0;">Reserve tempo extra para setup e encerramento</p>
+                </div>
+                
+                <div style="padding: 1rem; background: var(--light-bg); border-radius: 8px;">
+                    <i class="fas fa-tools" style="color: var(--warning-color); font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                    <h4>Recursos</h4>
+                    <p style="color: var(--text-secondary); margin: 0;">Verifique se a sala tem os equipamentos necessários</p>
+                </div>
+                
+                <div style="padding: 1rem; background: var(--light-bg); border-radius: 8px;">
+                    <i class="fas fa-code" style="color: #10b981; font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                    <h4>Validação Lua</h4>
+                    <p style="color: var(--text-secondary); margin: 0;">Scripts Lua garantem qualidade dos agendamentos</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media (max-width: 768px) {
+    div[style*="grid-template-columns: 1fr 1fr"] {
+        grid-template-columns: 1fr !important;
+    }
+}
+</style>
+{% endblock %}

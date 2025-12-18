@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Sistema de Agendamento de Salas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card fade-in">
+            <div class="auth-header">
+                <i class="fas fa-door-open" style="font-size: 3rem; color: var(--primary-color); margin-bottom: 1rem;"></i>
+                <h1 class="auth-title">Sistema de Salas</h1>
+                <p class="auth-subtitle">Faça login para acessar o sistema</p>
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <form method="POST" action="{{ url_for('login') }}" data-validate>
+                <div class="form-group">
+                    <label for="email" class="form-label">
+                        <i class="fas fa-envelope"></i> Email
+                    </label>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        name="email" 
+                        class="form-control" 
+                        placeholder="seu@email.com"
+                        required
+                        autofocus
+                    >
+                </div>
+                
+                <div class="form-group">
+                    <label for="senha" class="form-label">
+                        <i class="fas fa-lock"></i> Senha
+                    </label>
+                    <input 
+                        type="password" 
+                        id="senha" 
+                        name="senha" 
+                        class="form-control" 
+                        placeholder="••••••••"
+                        required
+                    >
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <i class="fas fa-sign-in-alt"></i> Entrar
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                Não tem uma conta? 
+                <a href="{{ url_for('register') }}">Cadastre-se aqui</a>
+            </div>
+            
+            <div class="auth-footer" style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                <small style="display: block; margin-bottom: 0.5rem;">
+                    <i class="fas fa-info-circle"></i> Credenciais padrão:
+                </small>
+                <small style="display: block; color: var(--text-secondary);">
+                    <strong>Email:</strong> admin@salas.com<br>
+                    <strong>Senha:</strong> admin123
+                </small>
+            </div>
+            
+            <div class="auth-footer" style="margin-top: 1rem;">
+                <small style="color: var(--secondary-color);">
+                    <i class="fas fa-code"></i> Powered by Python + Lua
+                </small>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

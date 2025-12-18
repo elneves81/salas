@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Salas - Sistema de Agendamento{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="card-header" style="background: transparent; border: none; padding: 0; margin-bottom: 2rem;">
+        <h1 style="font-size: 2.5rem; color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
+            <i class="fas fa-building"></i> Salas de Reunião
+        </h1>
+        <p style="color: rgba(255,255,255,0.9); font-size: 1.1rem;">
+            Explore nossas salas disponíveis para agendamento
+        </p>
+    </div>
+    
+    <!-- Filtros -->
+    <div class="card">
+        <div class="card-body">
+            <div class="flex gap-2" style="align-items: center;">
+                <input 
+                    type="text" 
+                    id="search-salas" 
+                    class="form-control" 
+                    placeholder="🔍 Buscar sala por nome ou localização..."
+                    style="flex: 1;"
+                    onkeyup="filtrarSalas()"
+                >
+                <select id="filter-capacidade" class="form-control" style="width: 200px;" onchange="filtrarSalas()">
+                    <option value="">Todas as capacidades</option>
+                    <option value="1-5">1-5 pessoas</option>
+                    <option value="6-10">6-10 pessoas</option>
+                    <option value="11-20">11-20 pessoas</option>
+                    <option value="21+">21+ pessoas</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Grid de Salas -->
+    <div class="salas-grid" id="salas-container">
+        {% for sala in salas %}
+        <div class="sala-card" data-nome="{{ sala.nome|lower }}" data-localizacao="{{ sala.localizacao|lower }}" data-capacidade="{{ sala.capacidade }}">
+            <div class="sala-nome">
+                <i class="fas fa-door-open"></i> {{ sala.nome }}
+            </div>
+            
+            <div class="sala-info">
+                <div class="sala-info-item">
+                    <i class="fas fa-users" style="color: var(--primary-color);"></i>
+                    <span><strong>Capacidade:</strong> {{ sala.capacidade }} pessoas</span>
+                </div>
+                
+                <div class="sala-info-item">
+                    <i class="fas fa-map-marker-alt" style="color: var(--danger-color);"></i>
+                    <span><strong>Localização:</strong> {{ sala.localizacao }}</span>
+                </div>
+            </div>
+            
+            <div class="sala-recursos">
+                <strong><i class="fas fa-tools"></i> Recursos Disponíveis:</strong><br>
+                <div style="margin-top: 0.5rem;">
+                    {% set recursos_list = sala.recursos.split(',') %}
+                    {% for recurso in recursos_list %}
+                    <span class="badge badge-info" style="margin: 0.2rem;">
+                        {{ recurso.strip() }}
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                <a href="{{ url_for('ver_sala', sala_id=sala.id) }}" class="btn btn-outline btn-sm" style="flex: 1;">
+                    <i class="fas fa-info-circle"></i> Detalhes
+                </a>
+                <a href="{{ url_for('criar_agendamento') }}?sala={{ sala.id }}" class="btn btn-primary btn-sm" style="flex: 1;">
+                    <i class="fas fa-calendar-plus"></i> Agendar
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Mensagem quando não há resultados -->
+    <div id="no-results" class="card" style="display: none;">
+        <div class="card-body text-center" style="padding: 3rem;">
+            <i class="fas fa-search" style="font-size: 4rem; color: var(--text-secondary); margin-bottom: 1rem;"></i>
+            <h3 style="color: var(--text-secondary);">Nenhuma sala encontrada</h3>
+            <p style="color: var(--text-secondary);">Tente ajustar os filtros de busca</p>
+        </div>
+    </div>
+    
+    <!-- Informações Adicionais -->
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-info-circle"></i> Informações Importantes
+        </div>
+        <div class="card-body">
+            <ul style="list-style: none; padding: 0;">
+                <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
+                    <i class="fas fa-check-circle" style="color: var(--secondary-color);"></i>
+                    <strong>Horário de Funcionamento:</strong> 8h às 20h (Segunda a Sexta)
+                </li>
+                <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
+                    <i class="fas fa-clock" style="color: var(--warning-color);"></i>
+                    <strong>Duração Mínima:</strong> 30 minutos por agendamento
+                </li>
+                <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
+                    <i class="fas fa-calendar-check" style="color: var(--primary-color);"></i>
+                    <strong>Antecedência:</strong> Agendamentos podem ser feitos com até 30 dias de antecedência
+                </li>
+                <li style="padding: 0.5rem 0;">
+                    <i class="fas fa-code" style="color: #10b981;"></i>
+                    <strong>Validação Lua:</strong> Todas as reservas passam por validação customizada em Lua
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+function filtrarSalas() {
+    const searchTerm = document.getElementById('search-salas').value.toLowerCase();
+    const capacidadeFilter = document.getElementById('filter-capacidade').value;
+    const salasCards = document.querySelectorAll('.sala-card');
+    let visibleCount = 0;
+    
+    salasCards.forEach(card => {
+        const nome = card.getAttribute('data-nome');
+        const localizacao = card.getAttribute('data-localizacao');
+        const capacidade = parseInt(card.getAttribute('data-capacidade'));
+        
+        // Filtro de busca
+        const matchSearch = nome.includes(searchTerm) || localizacao.includes(searchTerm);
+        
+        // Filtro de capacidade
+        let matchCapacidade = true;
+        if (capacidadeFilter) {
+            if (capacidadeFilter === '1-5') {
+                matchCapacidade = capacidade >= 1 && capacidade <= 5;
+            } else if (capacidadeFilter === '6-10') {
+                matchCapacidade = capacidade >= 6 && capacidade <= 10;
+            } else if (capacidadeFilter === '11-20') {
+                matchCapacidade = capacidade >= 11 && capacidade <= 20;
+            } else if (capacidadeFilter === '21+') {
+                matchCapacidade = capacidade >= 21;
+            }
+        }
+        
+        if (matchSearch && matchCapacidade) {
+            card.style.display = 'block';
+            visibleCount++;
+        } else {
+            card.style.display = 'none';
+        }
+    });
+    
+    // Mostrar/ocultar mensagem de "nenhum resultado"
+    const noResults = document.getElementById('no-results');
+    const salasContainer = document.getElementById('salas-container');
+    
+    if (visibleCount === 0) {
+        noResults.style.display = 'block';
+        salasContainer.style.display = 'none';
+    } else {
+        noResults.style.display = 'none';
+        salasContainer.style.display = 'grid';
+    }
+}
+</script>
+
+<style>
+.sala-card {
+    animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
+{% endblock %}

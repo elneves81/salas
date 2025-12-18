@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}{{ sala.nome }} - Sistema de Agendamento{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="card-header" style="background: transparent; border: none; padding: 0; margin-bottom: 2rem;">
+        <div class="flex-between" style="align-items: center;">
+            <div>
+                <h1 style="font-size: 2.5rem; color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
+                    <i class="fas fa-door-open"></i> {{ sala.nome }}
+                </h1>
+                <p style="color: rgba(255,255,255,0.9); font-size: 1.1rem;">
+                    {{ sala.localizacao }}
+                </p>
+            </div>
+            <a href="{{ url_for('criar_agendamento') }}?sala={{ sala.id }}" class="btn btn-primary" style="font-size: 1.1rem;">
+                <i class="fas fa-calendar-plus"></i> Agendar Esta Sala
+            </a>
+        </div>
+    </div>
+    
+    <!-- Informações da Sala -->
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-info-circle"></i> Informações da Sala
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem;">
+                <div>
+                    <div style="background: linear-gradient(135deg, var(--primary-color), var(--primary-dark)); color: white; padding: 2rem; border-radius: 12px; text-align: center;">
+                        <i class="fas fa-users" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                        <h3 style="font-size: 2.5rem; margin-bottom: 0.5rem;">{{ sala.capacidade }}</h3>
+                        <p style="opacity: 0.9; margin: 0;">Pessoas</p>
+                    </div>
+                </div>
+                
+                <div>
+                    <div style="background: linear-gradient(135deg, var(--secondary-color), #059669); color: white; padding: 2rem; border-radius: 12px; text-align: center;">
+                        <i class="fas fa-map-marker-alt" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                        <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">{{ sala.localizacao }}</h3>
+                        <p style="opacity: 0.9; margin: 0;">Localização</p>
+                    </div>
+                </div>
+                
+                <div>
+                    <div style="background: linear-gradient(135deg, var(--warning-color), #d97706); color: white; padding: 2rem; border-radius: 12px; text-align: center;">
+                        <i class="fas fa-check-circle" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                        <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Disponível</h3>
+                        <p style="opacity: 0.9; margin: 0;">Status</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recursos -->
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-tools"></i> Recursos Disponíveis
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                {% set recursos_list = sala.recursos.split(',') %}
+                {% for recurso in recursos_list %}
+                <div style="background: var(--light-bg); padding: 1rem; border-radius: 8px; display: flex; align-items: center; gap: 0.75rem;">
+                    <i class="fas fa-check-circle" style="color: var(--secondary-color); font-size: 1.5rem;"></i>
+                    <span style="font-weight: 500;">{{ recurso.strip() }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Agendamentos Futuros -->
+    <div class="card">
+        <div class="card-header">
+            <span><i class="fas fa-calendar-alt"></i> Próximos Agendamentos</span>
+            <span class="badge badge-info">{{ agendamentos|length }} agendamento(s)</span>
+        </div>
+        <div class="card-body">
+            {% if agendamentos %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Título</th>
+                            <th>Organizador</th>
+                            <th>Data</th>
+                            <th>Horário</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ag in agendamentos[:10] %}
+                        <tr>
+                            <td><strong>{{ ag.titulo }}</strong></td>
+                            <td>
+                                <i class="fas fa-user"></i> {{ ag.usuario_nome }}
+                            </td>
+                            <td>
+                                <i class="fas fa-calendar"></i>
+                                {% set data_parts = ag.data.split('-') %}
+                                {{ data_parts[2] }}/{{ data_parts[1] }}/{{ data_parts[0] }}
+                            </td>
+                            <td>
+                                <i class="fas fa-clock"></i>
+                                {{ ag.hora_inicio[:5] }} - {{ ag.hora_fim[:5] }}
+                            </td>
+                            <td>
+                                <span class="badge badge-success">
+                                    <i class="fas fa-check"></i> Confirmado
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 3rem;">
+                <i class="fas fa-calendar-check" style="font-size: 4rem; color: var(--text-secondary); margin-bottom: 1rem;"></i>
+                <h3 style="color: var(--text-secondary); margin-bottom: 1rem;">Nenhum agendamento futuro</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                    Esta sala está completamente disponível!
+                </p>
+                <a href="{{ url_for('criar_agendamento') }}?sala={{ sala.id }}" class="btn btn-primary">
+                    <i class="fas fa-calendar-plus"></i> Seja o Primeiro a Agendar
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Dicas de Uso -->
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-lightbulb"></i> Dicas para Usar Esta Sala
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+                <div style="padding: 1rem; background: var(--light-bg); border-radius: 8px; border-left: 4px solid var(--primary-color);">
+                    <h4 style="color: var(--primary-color); margin-bottom: 0.5rem;">
+                        <i class="fas fa-users"></i> Capacidade Ideal
+                    </h4>
+                    <p style="color: var(--text-secondary); margin: 0;">
+                        Esta sala comporta até {{ sala.capacidade }} pessoas confortavelmente.
+                    </p>
+                </div>
+                
+                <div style="padding: 1rem; background: var(--light-bg); border-radius: 8px; border-left: 4px solid var(--secondary-color);">
+                    <h4 style="color: var(--secondary-color); margin-bottom: 0.5rem;">
+                        <i class="fas fa-clock"></i> Reserva Antecipada
+                    </h4>
+                    <p style="color: var(--text-secondary); margin: 0;">
+                        Recomendamos agendar com pelo menos 24h de antecedência.
+                    </p>
+                </div>
+                
+                <div style="padding: 1rem; background: var(--light-bg); border-radius: 8px; border-left: 4px solid var(--warning-color);">
+                    <h4 style="color: var(--warning-color); margin-bottom: 0.5rem;">
+                        <i class="fas fa-tools"></i> Equipamentos
+                    </h4>
+                    <p style="color: var(--text-secondary); margin: 0;">
+                        Verifique se os recursos disponíveis atendem suas necessidades.
+                    </p>
+                </div>
+                
+                <div style="padding: 1rem; background: var(--light-bg); border-radius: 8px; border-left: 4px solid #10b981;">
+                    <h4 style="color: #10b981; margin-bottom: 0.5rem;">
+                        <i class="fas fa-code"></i> Validação Lua
+                    </h4>
+                    <p style="color: var(--text-secondary); margin: 0;">
+                        Agendamentos são validados automaticamente por scripts Lua.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Ações -->
+    <div class="card">
+        <div class="card-body">
+            <div class="flex gap-2">
+                <a href="{{ url_for('criar_agendamento') }}?sala={{ sala.id }}" class="btn btn-primary" style="flex: 1;">
+                    <i class="fas fa-calendar-plus"></i> Agendar Esta Sala
+                </a>
+                <a href="{{ url_for('listar_salas') }}" class="btn btn-outline" style="flex: 1;">
+                    <i class="fas fa-arrow-left"></i> Voltar para Salas
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media (max-width: 768px) {
+    .flex-between {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .flex-between .btn {
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}

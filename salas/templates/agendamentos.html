@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Meus Agendamentos - Sistema de Agendamento{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="card-header" style="background: transparent; border: none; padding: 0; margin-bottom: 2rem;">
+        <h1 style="font-size: 2.5rem; color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
+            <i class="fas fa-calendar-check"></i> Meus Agendamentos
+        </h1>
+        <p style="color: rgba(255,255,255,0.9); font-size: 1.1rem;">
+            Gerencie suas reservas de salas
+        </p>
+    </div>
+    
+    {% if agendamentos %}
+    <!-- Estatísticas Rápidas -->
+    <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 2rem;">
+        <div class="stat-card" style="background: linear-gradient(135deg, #10b981, #059669);">
+            <div class="stat-value">{{ agendamentos|length }}</div>
+            <div class="stat-label">
+                <i class="fas fa-calendar"></i> Total de Agendamentos
+            </div>
+        </div>
+        
+        <div class="stat-card" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+            <div class="stat-value">
+                {% set hoje = agendamentos|selectattr('data', 'equalto', now().strftime('%Y-%m-%d'))|list %}
+                {{ hoje|length }}
+            </div>
+            <div class="stat-label">
+                <i class="fas fa-clock"></i> Reuniões Hoje
+            </div>
+        </div>
+        
+        <div class="stat-card" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">
+            <div class="stat-value">
+                {% set futuros = agendamentos|selectattr('data', 'ge', now().strftime('%Y-%m-%d'))|list %}
+                {{ futuros|length }}
+            </div>
+            <div class="stat-label">
+                <i class="fas fa-arrow-right"></i> Próximos
+            </div>
+        </div>
+    </div>
+    
+    <!-- Lista de Agendamentos -->
+    <div class="card">
+        <div class="card-header">
+            <span><i class="fas fa-list"></i> Todos os Agendamentos</span>
+            <a href="{{ url_for('criar_agendamento') }}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus"></i> Novo Agendamento
+            </a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-heading"></i> Título</th>
+                            <th><i class="fas fa-door-open"></i> Sala</th>
+                            <th><i class="fas fa-calendar"></i> Data</th>
+                            <th><i class="fas fa-clock"></i> Horário</th>
+                            <th><i class="fas fa-info-circle"></i> Status</th>
+                            <th><i class="fas fa-cog"></i> Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ag in agendamentos %}
+                        <tr>
+                            <td>
+                                <strong>{{ ag.titulo }}</strong>
+                                {% if ag.descricao %}
+                                <br>
+                                <small style="color: var(--text-secondary);">{{ ag.descricao[:50] }}{% if ag.descricao|length > 50 %}...{% endif %}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge badge-info">
+                                    <i class="fas fa-door-open"></i> {{ ag.sala_nome }}
+                                </span>
+                            </td>
+                            <td>
+                                {% set data_parts = ag.data.split('-') %}
+                                {{ data_parts[2] }}/{{ data_parts[1] }}/{{ data_parts[0] }}
+                                {% if ag.data == now().strftime('%Y-%m-%d') %}
+                                <br><span class="badge badge-warning">Hoje</span>
+                                {% elif ag.data > now().strftime('%Y-%m-%d') %}
+                                <br><span class="badge badge-success">Futuro</span>
+                                {% else %}
+                                <br><span class="badge" style="background: #e5e7eb; color: #6b7280;">Passado</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <i class="fas fa-clock"></i>
+                                {{ ag.hora_inicio[:5] }} - {{ ag.hora_fim[:5] }}
+                                <br>
+                                <small style="color: var(--text-secondary);">
+                                    {% set h_inicio = ag.hora_inicio[:2]|int %}
+                                    {% set m_inicio = ag.hora_inicio[3:5]|int %}
+                                    {% set h_fim = ag.hora_fim[:2]|int %}
+                                    {% set m_fim = ag.hora_fim[3:5]|int %}
+                                    {% set duracao = (h_fim * 60 + m_fim) - (h_inicio * 60 + m_inicio) %}
+                                    {{ duracao }} minutos
+                                </small>
+                            </td>
+                            <td>
+                                <span class="badge badge-success">
+                                    <i class="fas fa-check-circle"></i> Confirmado
+                                </span>
+                            </td>
+                            <td>
+                                {% if ag.data >= now().strftime('%Y-%m-%d') %}
+                                <button 
+                                    onclick="confirmarCancelamento({{ ag.id }}, '{{ ag.titulo }}')" 
+                                    class="btn btn-danger btn-sm"
+                                    title="Cancelar agendamento"
+                                >
+                                    <i class="fas fa-times"></i> Cancelar
+                                </button>
+                                {% else %}
+                                <span style="color: var(--text-secondary); font-size: 0.875rem;">
+                                    <i class="fas fa-history"></i> Concluído
+                                </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Informações sobre Lua -->
+    <div class="card" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white;">
+        <div class="card-body">
+            <div class="flex-between" style="align-items: center;">
+                <div>
+                    <h3 style="margin-bottom: 0.5rem;">
+                        <i class="fas fa-shield-alt"></i> Proteção com Lua
+                    </h3>
+                    <p style="opacity: 0.9; margin: 0;">
+                        Todos os seus agendamentos foram validados por scripts Lua que garantem qualidade e conformidade com as regras de negócio.
+                    </p>
+                </div>
+                <i class="fas fa-code" style="font-size: 3rem; opacity: 0.3;"></i>
+            </div>
+        </div>
+    </div>
+    
+    {% else %}
+    <!-- Estado Vazio -->
+    <div class="card">
+        <div class="card-body text-center" style="padding: 4rem 2rem;">
+            <i class="fas fa-calendar-times" style="font-size: 5rem; color: var(--text-secondary); margin-bottom: 1.5rem;"></i>
+            <h2 style="color: var(--text-primary); margin-bottom: 1rem;">
+                Nenhum agendamento encontrado
+            </h2>
+            <p style="color: var(--text-secondary); font-size: 1.1rem; margin-bottom: 2rem;">
+                Você ainda não tem agendamentos. Que tal reservar uma sala agora?
+            </p>
+            <a href="{{ url_for('criar_agendamento') }}" class="btn btn-primary" style="font-size: 1.1rem; padding: 1rem 2rem;">
+                <i class="fas fa-plus-circle"></i> Criar Primeiro Agendamento
+            </a>
+            
+            <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--border-color);">
+                <h3 style="color: var(--text-primary); margin-bottom: 1rem;">
+                    <i class="fas fa-lightbulb"></i> Como funciona?
+                </h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; text-align: left; max-width: 800px; margin: 0 auto;">
+                    <div>
+                        <div style="background: var(--primary-color); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 0.5rem; font-weight: bold;">1</div>
+                        <h4>Escolha a Sala</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Selecione a sala ideal para sua reunião</p>
+                    </div>
+                    <div>
+                        <div style="background: var(--primary-color); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 0.5rem; font-weight: bold;">2</div>
+                        <h4>Defina Data/Hora</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Escolha quando deseja usar a sala</p>
+                    </div>
+                    <div>
+                        <div style="background: var(--primary-color); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 0.5rem; font-weight: bold;">3</div>
+                        <h4>Validação Lua</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Scripts Lua validam automaticamente</p>
+                    </div>
+                    <div>
+                        <div style="background: var(--primary-color); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 0.5rem; font-weight: bold;">4</div>
+                        <h4>Confirmação</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Receba confirmação instantânea</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.table-responsive {
+    overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+    .table {
+        font-size: 0.875rem;
+    }
+    
+    .table th,
+    .table td {
+        padding: 0.5rem;
+    }
+    
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+    }
+}
+</style>
+{% endblock %}
