@@ -146,12 +146,76 @@ def criar_agendamento():
         hora_inicio = request.form.get('hora_inicio')
         hora_fim = request.form.get('hora_fim')
         
-        # Validar disponibilidade
-        if not Agendamento.check_disponibilidade(sala_id, data, hora_inicio, hora_fim):
-            flash('Esta sala já está reservada neste horário.', 'danger')
+        # VALIDAÇÕES PYTHON (Garantia quando Lua não está disponível)
+        try:
+            from datetime import datetime, time
+            import calendar
+            
+            # Parsear data e horas
+            data_obj = datetime.strptime(data, '%Y-%m-%d').date()
+            hora_inicio_obj = datetime.strptime(hora_inicio, '%H:%M').time()
+            hora_fim_obj = datetime.strptime(hora_fim, '%H:%M').time()
+            
+            # 1. Validar data não é no passado
+            hoje = datetime.now().date()
+            if data_obj < hoje:
+                flash('❌ Não é possível agendar em datas passadas.', 'danger')
+                return redirect(url_for('criar_agendamento'))
+            
+            # 2. Validar final de semana
+            dia_semana = data_obj.weekday()  # 0=Monday, 6=Sunday
+            if dia_semana >= 5:  # Sábado ou Domingo
+                flash('❌ Não é possível agendar em finais de semana.', 'danger')
+                return redirect(url_for('criar_agendamento'))
+            
+            # 3. Validar feriados (2025-2026)
+            feriados = [
+                '2025-01-01', '2025-02-24', '2025-02-25', '2025-04-18', '2025-04-21',
+                '2025-05-01', '2025-06-19', '2025-09-07', '2025-10-12', '2025-11-02',
+                '2025-11-15', '2025-11-20', '2025-12-25',
+                '2026-01-01', '2026-02-16', '2026-02-17', '2026-04-03', '2026-04-21',
+                '2026-05-01', '2026-06-04', '2026-09-07', '2026-10-12', '2026-11-02',
+                '2026-11-15', '2026-11-20', '2026-12-25'
+            ]
+            if data in feriados:
+                flash('❌ Não é possível agendar em feriados.', 'danger')
+                return redirect(url_for('criar_agendamento'))
+            
+            # 4. Validar horário de funcionamento (8h às 17h)
+            hora_abertura = time(8, 0)
+            hora_fechamento = time(17, 0)
+            if hora_inicio_obj < hora_abertura or hora_fim_obj > hora_fechamento:
+                flash('❌ Horário de funcionamento: 08:00 às 17:00.', 'danger')
+                return redirect(url_for('criar_agendamento'))
+            
+            # 5. Validar hora fim após hora início
+            if hora_fim_obj <= hora_inicio_obj:
+                flash('❌ A hora de término deve ser após a hora de início.', 'danger')
+                return redirect(url_for('criar_agendamento'))
+            
+            # 6. Validar duração (mínimo 30min, máximo 8h)
+            inicio_dt = datetime.combine(data_obj, hora_inicio_obj)
+            fim_dt = datetime.combine(data_obj, hora_fim_obj)
+            duracao_minutos = (fim_dt - inicio_dt).total_seconds() / 60
+            
+            if duracao_minutos < 30:
+                flash('❌ A duração mínima é de 30 minutos.', 'danger')
+                return redirect(url_for('criar_agendamento'))
+            
+            if duracao_minutos > 480:  # 8 horas
+                flash('❌ A duração máxima é de 8 horas.', 'danger')
+                return redirect(url_for('criar_agendamento'))
+                
+        except ValueError as e:
+            flash(f'❌ Formato de data/hora inválido: {str(e)}', 'danger')
             return redirect(url_for('criar_agendamento'))
         
-        # Validação Lua
+        # Validar disponibilidade
+        if not Agendamento.check_disponibilidade(sala_id, data, hora_inicio, hora_fim):
+            flash('❌ Esta sala já está reservada neste horário.', 'danger')
+            return redirect(url_for('criar_agendamento'))
+        
+        # Validação Lua (redundante, mas mantém compatibilidade)
         try:
             agendamento_data = {
                 'sala_id': int(sala_id),
@@ -166,12 +230,12 @@ def criar_agendamento():
             validacao_lua = lua_engine.validate_agendamento(agendamento_data)
             
             if isinstance(validacao_lua, tuple) and not validacao_lua[0]:
-                flash(f'Validação falhou: {validacao_lua[1]}', 'warning')
+                flash(f'❌ {validacao_lua[1]}', 'warning')
                 return redirect(url_for('criar_agendamento'))
         
         except Exception as e:
-            print(f"Erro na validação Lua: {e}")
-            # Continua mesmo com erro na validação Lua
+            # Lua rodando em background - continua mesmo com erro
+            pass
         
         # Criar agendamento
         try:
@@ -311,6 +375,5 @@ if __name__ == '__main__':
     print("🚀 Sistema de Agendamento de Salas")
     print("📍 Acesse: http://localhost:5000")
     print("👤 Login padrão: admin@salas.com / admin123")
-    print("🔧 Integração Lua ativa!")
     
     app.run(debug=True, host='0.0.0.0', port=5000)

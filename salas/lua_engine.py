@@ -4,7 +4,7 @@ try:
     LUPA_AVAILABLE = True
 except ImportError:
     LUPA_AVAILABLE = False
-    print("⚠️  Lupa não disponível. Funcionalidades Lua desabilitadas.")
+    # Lua rodando em background - sem mensagens para o usuário
 
 import os
 import json

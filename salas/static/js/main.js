@@ -3,7 +3,6 @@
 // Inicialização quando o DOM estiver pronto
 document.addEventListener('DOMContentLoaded', function() {
     console.log('🚀 Sistema de Agendamento de Salas carregado!');
-    console.log('🔧 Integração Lua ativa!');
     
     // Inicializar componentes
     initFormValidation();
@@ -199,14 +198,38 @@ function initCalendar() {
                 week: 'Semana',
                 day: 'Dia'
             },
-            selectable: true,
-            selectMirror: true,
-            select: function(info) {
-                // Quando usuário clica e arrasta no calendário
-                showQuickBookingModal(info.startStr, info.endStr, calendar);
-            },
+            selectable: false, // Desabilitar seleção por arrasto para evitar duplicação
+            selectMirror: false,
             dateClick: function(info) {
-                // Quando usuário clica em uma data
+                // Prevenir comportamento padrão
+                info.jsEvent.preventDefault();
+                info.jsEvent.stopPropagation();
+                
+                // Adicionar feedback visual de clique
+                info.dayEl.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    info.dayEl.style.transform = 'scale(1)';
+                }, 150);
+                
+                // Adicionar efeito de pulso na data clicada
+                const pulseEffect = document.createElement('div');
+                pulseEffect.style.position = 'absolute';
+                pulseEffect.style.top = '50%';
+                pulseEffect.style.left = '50%';
+                pulseEffect.style.transform = 'translate(-50%, -50%)';
+                pulseEffect.style.width = '50px';
+                pulseEffect.style.height = '50px';
+                pulseEffect.style.borderRadius = '50%';
+                pulseEffect.style.backgroundColor = 'rgba(79, 70, 229, 0.3)';
+                pulseEffect.style.animation = 'pulseClick 0.6s ease-out';
+                pulseEffect.style.pointerEvents = 'none';
+                
+                info.dayEl.style.position = 'relative';
+                info.dayEl.appendChild(pulseEffect);
+                
+                setTimeout(() => pulseEffect.remove(), 600);
+                
+                // Abrir modal de agendamento
                 showQuickBookingModal(info.dateStr, null, calendar);
             },
             events: async function(info, successCallback, failureCallback) {
@@ -375,6 +398,10 @@ async function executarAutomacaoLua() {
 
 // Modal de agendamento rápido no calendário
 async function showQuickBookingModal(startDate, endDate, calendar) {
+    // Fechar qualquer modal existente primeiro
+    const existingModals = document.querySelectorAll('.modal-overlay');
+    existingModals.forEach(modal => modal.remove());
+    
     // Buscar salas disponíveis
     const response = await fetch('/salas');
     const html = await response.text();

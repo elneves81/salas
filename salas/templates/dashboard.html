@@ -56,11 +56,6 @@
                 <a href="{{ url_for('meus_agendamentos') }}" class="btn btn-outline">
                     <i class="fas fa-list"></i> Meus Agendamentos
                 </a>
-                {% if current_user.is_admin() %}
-                <button onclick="executarAutomacaoLua()" class="btn btn-outline" style="border-color: #10b981; color: #10b981;">
-                    <i class="fas fa-code"></i> Executar Automação Lua
-                </button>
-                {% endif %}
             </div>
         </div>
     </div>
@@ -80,6 +75,24 @@
             </div>
         </div>
         <div class="card-body">
+            <div class="calendar-hint" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(79, 70, 229, 0.05)); 
+                                               border-left: 4px solid var(--primary-color); 
+                                               padding: 1rem; 
+                                               margin-bottom: 1rem; 
+                                               border-radius: 8px; 
+                                               display: flex; 
+                                               align-items: center; 
+                                               gap: 0.75rem;
+                                               animation: slideInDown 0.5s ease-out;">
+                <i class="fas fa-info-circle" style="color: var(--primary-color); font-size: 1.5rem;"></i>
+                <div>
+                    <strong style="color: var(--primary-color); display: block; margin-bottom: 0.25rem;">💡 Dica:</strong>
+                    <span style="color: var(--text-secondary);">
+                        Clique em qualquer data do calendário para criar um agendamento rápido! 
+                        Você também pode clicar nos eventos para ver detalhes.
+                    </span>
+                </div>
+            </div>
             <div id="calendar"></div>
         </div>
     </div>
@@ -175,27 +188,6 @@
                     </a>
                 </div>
                 {% endfor %}
-            </div>
-        </div>
-    </div>
-    
-    <!-- Informação sobre Lua -->
-    <div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
-        <div class="card-body">
-            <div class="flex-between" style="align-items: center;">
-                <div>
-                    <h3 style="margin-bottom: 0.5rem;">
-                        <i class="fas fa-code"></i> Sistema com Integração Lua
-                    </h3>
-                    <p style="opacity: 0.9; margin: 0;">
-                        Este sistema utiliza scripts Lua para validações customizadas, automação e hooks de eventos.
-                    </p>
-                </div>
-                {% if current_user.is_admin() %}
-                <a href="{{ url_for('lua_editor') }}" class="btn" style="background: white; color: var(--primary-color);">
-                    <i class="fas fa-edit"></i> Editor Lua
-                </a>
-                {% endif %}
             </div>
         </div>
     </div>

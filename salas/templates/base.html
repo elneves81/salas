@@ -31,9 +31,6 @@
                 <li><a href="{{ url_for('listar_salas') }}"><i class="fas fa-building"></i> Salas</a></li>
                 <li><a href="{{ url_for('criar_agendamento') }}"><i class="fas fa-plus-circle"></i> Novo Agendamento</a></li>
                 <li><a href="{{ url_for('meus_agendamentos') }}"><i class="fas fa-calendar-check"></i> Meus Agendamentos</a></li>
-                {% if current_user.is_admin() %}
-                <li><a href="{{ url_for('lua_editor') }}"><i class="fas fa-code"></i> Editor Lua</a></li>
-                {% endif %}
             </ul>
             
             <div class="navbar-user">
